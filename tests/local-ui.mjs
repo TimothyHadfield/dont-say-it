@@ -38,10 +38,14 @@ async function run(tag, engine, ctxOpt) {
     ok(!/\bRed\b/.test(await page.textContent("#v-play")), `${tag}: Ana's word is hidden from Ben`);
     await word("blue");
     await page.waitForSelector(".stage .count"); await shot("2-count");
+    ok((await page.textContent(".rnd b")) === "1" && /Score 0/.test(await page.textContent(".topbar")), `${tag}: during the 3-2-1 the top bar still says round 1, score 0 (no spoiler)`);
+    await page.waitForSelector(".groups.flip .grp");
+    ok(!(await page.$(".stage .grp.ok")) && !(await page.$(".trail .tr")), `${tag}: the cards turn before the verdict and the trail`);
     await page.waitForSelector(".stage .prev .grp.ok"); await page.waitForTimeout(500);
     ok((await page.locator(".stage .grp.ok").count()) === 2 && /Different/.test(await page.textContent(".stage")), `${tag}: two different words shown in green`);
     ok(/Numbers 1 to 10/.test(await page.textContent("#catName")), `${tag}: next category shown`);
     ok(/Score 1/.test(await page.textContent(".topbar")), `${tag}: score 1`);
+    ok((await page.textContent(".stage .size.lv0")) === "10 answers", `${tag}: the category says how many answers it has`);
     await shot("3-survived"); ok(await fits(), `${tag}: reveal fits, no scroll`);
     await page.reload(); await page.waitForFunction(() => window.DontSay);
     ok((await page.locator(".stage .grp.ok").count()) === 2 && !(await page.$(".stage .count")), `${tag}: a reload keeps the game and doesn't count again`);
@@ -50,11 +54,27 @@ async function run(tag, engine, ctxOpt) {
     ok(/Same word!/.test(await page.textContent(".stage")) && (await page.locator(".grp.clash").count()) === 1, `${tag}: 4 and four: "Same word!" in red`);
     ok(/You lasted 1 round\b/.test(await page.textContent(".stage")), `${tag}: lasted 1 round`);
     await page.waitForTimeout(900); await shot("4-clash"); ok(await fits(), `${tag}: game over fits, no scroll`);
+    ok(!(await page.$(".newbest")), `${tag}: the first game isn't a "New best"`);
+    await page.evaluate(() => { window.__shared = null; navigator.share = (d) => { window.__shared = d.text; return Promise.resolve(); }; });
+    await page.click("[data-act=share]");
+    const sh = (await page.evaluate(() => window.__shared)) || "";
+    ok(sh.startsWith("Don't Say the Same Word: we lasted 1 round\n1. Colors of the rainbow: Red · blue\n2. Numbers 1 to 10: 4 / Four ×2\n"), `${tag}: Share sends every round ${JSON.stringify(sh)}`);
     const rec = await page.evaluate(() => Profile.log().at(-1));
     ok(rec && rec.r === "l" && rec.sc === 1 && rec.m === "friends", `${tag}: game log has the game ${JSON.stringify(rec)}`);
     await page.click("[data-act=again]");
     ok(/Best: 1 round(?!s)/.test(await page.textContent(".trail-wrap")), `${tag}: play again keeps the best`);
-    await page.click("#tabs [data-tab=settings]"); await page.click("[data-act=quit]");
+    await deal(["Seasons", "Card suits", "Coin flip"]);
+    await word("zq1"); await word("zq2");
+    await page.waitForSelector(".stage .prev"); ok((await page.textContent(".stage .size")) === "Only 4 answers", `${tag}: a tight list says "Only 4 answers"`);
+    await word("zq3"); await word("zq4");
+    await page.waitForFunction(() => /Coin flip/.test((document.querySelector("#catName") || {}).textContent || ""));
+    ok(/Only 2 answers/.test(await page.textContent(".stage .size.lv3")), `${tag}: the tightest list is red`);
+    await shot("4b-tight");
+    await word("Heads"); await word("heads");
+    await page.waitForSelector(".stage .result.lose", { timeout: 8000 });
+    ok(/You lasted 2 rounds/.test(await page.textContent(".stage")) && /New best!/.test(await page.textContent(".stage")), `${tag}: 2 rounds beats 1: "New best!"`);
+    await page.waitForTimeout(900); await shot("4c-newbest");
+    await page.click("#tabs [data-tab=settings]"); await page.click("#v-settings [data-act=quit]");
     // timer: on = 10 s, then down to 5 s; nothing typed -> Time's up
     await page.click("[data-step=timer][data-d='1']");
     ok(/10 s/.test(await page.textContent(".tmr")), `${tag}: timer on goes to 10 s`);
@@ -73,7 +93,7 @@ async function run(tag, engine, ctxOpt) {
     await word("aaa1"); await page.click("[data-act=uncover]"); await page.fill("#word", "bbb2");
     await page.waitForSelector(".stage .prev", { timeout: 9000 });
     ok(/Score 1/.test(await page.textContent(".topbar")), `${tag}: a typed word is locked in when time runs out`);
-    await page.click("#tabs [data-tab=settings]"); await page.click("[data-act=quit]");
+    await page.click("#tabs [data-tab=settings]"); await page.click("#v-settings [data-act=quit]");
     await page.click("[data-step=timer][data-d='-1']");
     // 4 players, long names and words
     for (let k = 0; k < 2; k++) await page.click("[data-step=players][data-d='1']");

@@ -27,7 +27,14 @@ const M = [
   ["js/game.mjs", 'return s.people.filter((i) => s.words[i] == null);', 'return s.people;', "a locked word can change"],
   ["js/game.mjs", 'timer: timerOf(o.timer)', 'timer: o.timer || 0', "timer option not checked"],
   ["js/game.mjs", "seats[i].kind !== \"computer\" && ", "", "computer seats play"],
-];
+  ["js/table.mjs", "counting ? Math.max(1, p.trail.length) : p.round", "p.round", "top bar round spoils the result during the 3-2-1"],
+  ["js/table.mjs", "counting && survived(p.trail.at(-1)) ? p.score - 1 : p.score", "p.score", "top bar score spoils the result during the 3-2-1"],
+  ["js/table.mjs", "counting && survived(p.trail.at(-1)) ? p.score - 1 : p.score", "counting ? p.score - 1 : p.score", "a clash takes a point off during the count"],
+  ["js/table.mjs", '(level >= 2 ? "Only " : "")', '""', "tight lists not called out"],
+  ["js/table.mjs", "prev != null && rounds > prev", "prev == null || rounds > prev", "first game called a new best"],
+  ["js/table.mjs", "prev != null && rounds > prev", "prev != null && rounds >= prev", "a tie called a new best"],
+  ["js/table.mjs", 'if (t.late >= 0) ws.push("time\'s up");', "", "share hides a time-out"],
+  ["js/table.mjs", "Math.min(600,", "Math.min(70,", "reveal too fast to feel"],];
 let caught = 0;
 for (const [file, from, to, what] of M) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dsi-mut-"));
@@ -36,7 +43,7 @@ for (const [file, from, to, what] of M) {
   const f = path.join(tmp, file), src = fs.readFileSync(f, "utf8");
   if (!src.includes(from)) { console.log("MISSING  " + what); fs.rmSync(tmp, { recursive: true, force: true }); continue; }
   fs.writeFileSync(f, src.replace(from, to));
-  const r = spawnSync(process.execPath, ["--test", "tests/words.test.mjs", "tests/game.test.mjs"], { cwd: tmp, encoding: "utf8" });
+  const r = spawnSync(process.execPath, ["--test", "tests/words.test.mjs", "tests/game.test.mjs", "tests/table.test.mjs"], { cwd: tmp, encoding: "utf8" });
   const ok = r.status !== 0; if (ok) caught++;
   console.log((ok ? "caught   " : "MISSED   ") + what);
   fs.rmSync(tmp, { recursive: true, force: true });

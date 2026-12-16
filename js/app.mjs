@@ -3,6 +3,7 @@
 // shared kit js/online.js, loaded only when someone opens Online or comes back to a room.
 import { game, MIN_PLAYERS, MAX_PLAYERS, TIMER_STEPS, TIMER_DEFAULT, timerOf } from "./game.mjs";
 import { wordKey, wordProblem, groupWords, cleanWord, MAX_LEN } from "./words.mjs";
+import { shownRound, shownScore, sizeTag, beatsBest, shareText, revealStep } from "./table.mjs";
 
 const FX = window.FX, Profile = window.Profile;
 const ONLINE_URL = "./online.js?v=9e5f984d";   // node _online/tools/stamp.mjs
@@ -224,13 +225,40 @@ function checkReveal(v) {
     }, 650);
   } else if (n < seen) seen = n;
 }
+// After the 3-2-1 the cards turn over one at a time (a flip sound each); the verdict comes after the last.
+const R = { key: "", t0: 0, step: 0, cards: 0, doneT: 0, newBest: "", timer: null };
+const revKey = (v) => v.key + ":" + v.p.gameNo + ":" + v.p.trail.length;
+const revealEnd = () => R.t0 + R.step * Math.max(0, R.cards - 1) + 450;
+const revealing = (v) => R.key === revKey(v) && Date.now() < revealEnd();
+const calm = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 function afterReveal() {
   const v = view(); if (!v) return;
-  if (v.p.over) {
-    recordEnd(v);
-    FX && FX.play(v.p.end === "all" ? "ding" : "error");
-    if (v.p.end === "all") setTimeout(() => FX && FX.celebrate({ kind: "win" }), 150);
-  } else FX && FX.play("cardFlip");
+  const p = v.p, last = p.trail.at(-1); if (!last) return;
+  const cards = groupWords(last.c, last.words).length + last.words.filter((w) => w === "").length + (last.late >= 0 ? 1 : 0);
+  const prev = p.over ? bestFor(namesOf(p)) : null;   // the best before this game is saved
+  clearTimeout(R.timer);
+  Object.assign(R, { key: revKey(v), t0: Date.now(), step: calm() || last.late >= 0 ? 0 : revealStep(cards), cards, doneT: 0 });
+  if (last.late < 0) for (let k = 0; k < cards; k++) setTimeout(() => FX && FX.play("cardFlip"), k * R.step);
+  R.timer = setTimeout(() => {
+    R.doneT = Date.now();
+    if (p.over) {
+      R.newBest = beatsBest(prev, p.score) ? R.key : "";
+      recordEnd(v);
+      if (p.end === "all") { FX && FX.play("ding"); setTimeout(() => FX && FX.celebrate({ kind: "win" }), 150); }
+      else {
+        FX && FX.play("error");
+        if (R.newBest) setTimeout(() => FX && FX.celebrate({ kind: "big" }), 500);
+      }
+    } else FX && FX.play("ding");
+    renderGame();
+    const st = $(".stage.lost"); if (st && FX && FX.shake) FX.shake(st);
+  }, Math.max(0, revealEnd() - Date.now()));
+}
+async function shareGame() {
+  const v = view(), text = v ? shareText(v.p, location.origin + location.pathname) : "";
+  if (!text) return;
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it to your friends."); } catch (e) { toast("Sharing doesn't work in this browser."); }
 }
 
 // ------------------------------------------------------------------ home
@@ -241,6 +269,7 @@ function renderHome() {
   const best = bestFor(Array.from({ length: n }, (_, i) => (settings.names[i] || "").trim().slice(0, 12) || "Player " + (i + 1)));
   $("#v-play").innerHTML = `<div class="setup">
     ${hero}
+    <p class="tag">Same category. Say different words.</p>
     <button class="btn big warm" data-act="online">Online<span class="sub">each on your own phone</span></button>
     <div class="lbl-row"><span class="label">One phone</span><button class="q" data-act="rules" aria-label="How to play">?</button></div>
     <div class="set-grid">
@@ -286,11 +315,15 @@ function renderOnlineHome() {
 
 // ------------------------------------------------------------------ the table
 // One round's words: clashing answers red ("Same word!"), the rest green when everyone was different.
-function groupsHTML(t, names) {
+// anim = the card-by-card reveal in progress ({ el: ms since it began, step }): cards turn one at a time and
+// stay neutral until the verdict; null = show them still, coloured.
+function groupsHTML(t, names, anim) {
   const gs = groupWords(t.c, t.words), bad = t.clash.length > 0 || t.late >= 0;
   const out = t.words.map((w, i) => (w === "" ? i : -1)).filter((i) => i >= 0);
-  return gs.map((g, k) => `<div class="grp${g.seats.length > 1 ? " clash" : bad ? "" : " ok"}" style="animation-delay:${k * 70}ms"><span class="w">${esc(g.forms.join(" / "))}</span><span class="who">${g.seats.map((i) => esc(names[i])).join(", ")}</span></div>`).join("")
-    + out.map((i) => `<div class="grp out"><span class="w">sat out</span><span class="who">${esc(names[i])}</span></div>`).join("")
+  const d = (k) => (anim ? ` style="animation-delay:${k * anim.step - anim.el}ms"` : "");
+  const tone = (g) => (anim ? "" : g.seats.length > 1 ? " clash" : bad ? "" : " ok");
+  return gs.map((g, k) => `<div class="grp${tone(g)}"${d(k)}><span class="w">${esc(g.forms.join(" / "))}</span><span class="who">${g.seats.map((i) => esc(names[i])).join(", ")}</span></div>`).join("")
+    + out.map((i, k) => `<div class="grp out"${d(gs.length + k)}><span class="w">sat out</span><span class="who">${esc(names[i])}</span></div>`).join("")
     + (t.late >= 0 ? `<div class="grp clash late"><span class="w">no word</span><span class="who">${esc(names[t.late])}</span></div>` : "");
 }
 function trailHTML(p, upto) {
@@ -304,22 +337,28 @@ function renderGame(keepInput) {
   const v = view(); if (!v) return renderPlay();
   const p = v.p, names = p.names, nP = p.people.length;
   checkReveal(v); logSync(v);
+  const rev = !counting && revealing(v), hold = counting || rev;   // hold = the newest round isn't fully shown yet
   const upto = counting ? p.trail.length - 1 : p.trail.length, last = upto > 0 ? p.trail[upto - 1] : null;
-  const over = p.over && !counting;
+  const over = p.over && !hold;
   const bestN = Math.max(...[bestFor(namesOf(p)), p.best].filter((x) => x != null));
-  const bestTxt = Number.isFinite(bestN) ? `Best: ${plural(bestN, "round")}` : "";
+  const bestTxt = Number.isFinite(bestN) && !(hold && p.over) ? `Best: ${plural(bestN, "round")}` : "";
+  const popIn = R.key === revKey(v) && Date.now() - R.doneT < 900 ? " pop-in" : "";
   const catName = counting ? (p.trail.at(-1) || {}).name : p.cat && p.cat.name;
+  const size = !hold && !over && p.cat ? sizeTag(p.cat.id) : null;
   // ---- the stage
   let stage;
   if (counting) stage = `<div class="cat-lbl">${esc(catName || "")}</div><div class="count" data-c="${counting}">${counting}</div><div class="hint">Don't say the same word…</div>`;
+  else if (rev) stage = `<div class="cat-lbl">${esc(last.name)}</div><div class="groups flip">${groupsHTML(last, names, { el: Date.now() - R.t0, step: R.step })}</div><div class="hint">&nbsp;</div>`;
   else if (over) {
     const head = p.end === "time" ? "Time's up!" : p.end === "all" ? "Every category done!" : "Same word!";
     stage = `<div class="cat-lbl">${esc(last ? last.name : "")}</div><div class="groups">${last ? groupsHTML(last, names) : ""}</div>
-      <div class="result ${p.end === "all" ? "win" : "lose"}">${head}</div>
-      <div class="lasted">You lasted <b>${plural(p.score, "round")}</b>${bestTxt ? ` · ${bestTxt}` : ""}</div>`;
+      <div class="result ${p.end === "all" ? "win" : "lose"}${popIn}">${head}</div>
+      <div class="lasted">You lasted <b>${plural(p.score, "round")}</b>${R.newBest === revKey(v) ? ` <span class="newbest${popIn}">New best!</span>` : bestTxt ? ` · ${bestTxt}` : ""}</div>
+      ${p.trail.length ? `<button class="btn small" data-act="share">Share</button>` : ""}`;
   } else {
-    stage = (last ? `<div class="prev"><span class="ok-tag">Different!</span><div class="groups small">${groupsHTML(last, names)}</div></div>` : "")
+    stage = (last ? `<div class="prev"><span class="ok-tag${popIn}">Different!</span><div class="groups small">${groupsHTML(last, names)}</div></div>` : "")
       + `<div class="cat-lbl">Round ${p.round} category</div><div class="cat" id="catName">${esc(catName || "")}</div>`
+      + (size ? `<div class="size lv${size.level}">${size.text}</div>` : "")
       + (last ? "" : `<div class="hint">Everyone types a word in secret. Say a different word from the others to survive.</div>`);
   }
   // ---- who is in
@@ -331,7 +370,7 @@ function renderGame(keepInput) {
   if (over) {
     phase = p.end === "all" ? "You did it!" : "Game over";
     say = `<div class="cover"><button class="btn big warm" data-act="again">Play again<span class="sub">same players</span></button><button class="btn big" data-act="${v.mode === "online" ? "netleave" : "quit"}">Done</button></div>`;
-  } else if (counting) {
+  } else if (hold) {
     phase = "Revealing…"; say = `<div class="say"><div class="wait">…</div></div>`;
   } else if (v.mode === "online") {
     const mineLocked = v.myWord != null || (v.me >= 0 && lockedSeats.includes(v.me));
@@ -347,12 +386,12 @@ function renderGame(keepInput) {
   // keep what someone is typing across a redraw
   const old = $("#word"), keep = old ? { v: old.value, f: document.activeElement === old } : null;
   $("#v-play").innerHTML = `<div class="game">
-    <div class="topbar"><span class="rnd">Round<b>${p.round}</b></span><span class="phase">${esc(phase)}</span>${v.code ? `<span class="code-tag">${esc(v.code)}</span>` : ""}<span class="need" title="Rounds survived">Score ${p.score}</span><button class="q" data-act="rules" aria-label="How to play">?</button></div>
+    <div class="topbar"><span class="rnd">Round<b>${shownRound(p, hold)}</b></span><span class="phase">${esc(phase)}</span>${v.code ? `<span class="code-tag">${esc(v.code)}</span>` : ""}<span class="need" title="Rounds survived">Score ${shownScore(p, hold)}</span><button class="q" data-act="rules" aria-label="How to play">?</button></div>
     <div class="stage${over && p.end !== "all" ? " lost" : ""}" aria-live="polite">${stage}</div>
     <div class="who-row">${who}</div>
     ${say}
     <div class="say-err" role="alert">${esc(err)}</div>
-    <div class="trail-wrap"><div class="row"><span class="label grow">Rounds</span>${bestTxt && !over ? `<span class="muted small">${bestTxt}</span>` : ""}</div><div class="trail">${trailHTML(p, upto)}</div></div>
+    <div class="trail-wrap"><div class="row"><span class="label grow">Rounds</span>${bestTxt && !over ? `<span class="muted small">${bestTxt}</span>` : ""}</div><div class="trail">${trailHTML(p, hold ? p.trail.length - 1 : upto)}</div></div>
   </div>`;
   const inp = $("#word");
   if (inp && keep && (keepInput || keep.v)) { inp.value = keep.v; if (keep.f) inp.focus(); }
@@ -433,6 +472,7 @@ document.addEventListener("click", (e) => {
   else if (a === "uncover") { uncovered = +b.dataset.seat; err = ""; renderGame(); }
   else if (a === "lock") lockWord();
   else if (a === "again") playAgain();
+  else if (a === "share") shareGame();
   else if (a === "quit") quitLocal();
 });
 document.addEventListener("input", (e) => {
@@ -465,7 +505,7 @@ function boot() {
   setTab("play");
   // back into the room after a reload (loads the kit only if this browser was in one)
   try { if (localStorage.getItem("online.dont-say-it")) loadNet().then((o) => o.resume()).catch(() => {}); } catch (e) { /* no storage */ }
-  if (window.PWA) PWA.safeToReload = () => !netOn() && !counting && !$(".sheet-back") && (!L || L.s.over) && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("input"));
+  if (window.PWA) PWA.safeToReload = () => !netOn() && !counting && Date.now() > revealEnd() + 1000 && !$(".sheet-back") && (!L || L.s.over) && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("input"));
   window.DontSay = { get L() { return L; }, get snap() { return NET.snap; }, get counting() { return counting; }, settings, clock };
 }
 boot();

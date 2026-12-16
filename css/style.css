@@ -100,7 +100,19 @@ nav.tabs .brand { display: none; }
 .stage .count { font-size: 76px; font-weight: 900; color: var(--accent-warm); line-height: 1; animation: pop .55s ease-out; }
 @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
 .groups { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.grp { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 12px; border-radius: 12px; background: var(--bg-soft); border: 1px solid var(--line); min-width: 74px; max-width: 100%; animation: pop .45s ease-out both; }
+.grp { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 12px; border-radius: 12px; background: var(--bg-soft); border: 1px solid var(--line); min-width: 74px; max-width: 100%; transition: border-color .3s, background .3s; }
+/* the reveal: one card at a time turns over */
+.groups.flip .grp { animation: flip .5s ease-out both; }
+@keyframes flip { 0% { transform: perspective(500px) rotateY(90deg) scale(.9); opacity: 0; } 55% { opacity: 1; } 75% { transform: perspective(500px) rotateY(-8deg) scale(1.05); } 100% { transform: none; opacity: 1; } }
+.pop-in { animation: pop .45s ease-out both; }
+.newbest { display: inline-block; font-size: 13px; font-weight: 850; color: #1a1205; background: var(--accent-warm); border-radius: 999px; padding: 2px 10px; margin-left: 4px; }
+.tag { margin: -6px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
+/* how many answers the category has: green (wide) to red (very tight) */
+.stage .size { font-size: 12.5px; font-weight: 800; border-radius: 999px; padding: 2px 10px; margin-top: -4px; }
+.size.lv0 { color: var(--good); background: rgba(110,231,168,.12); }
+.size.lv1 { color: #d6e06e; background: rgba(214,224,110,.12); }
+.size.lv2 { color: var(--accent-warm); background: rgba(240,179,84,.14); }
+.size.lv3 { color: var(--bad); background: rgba(240,140,140,.16); }
 .grp .w { font-size: 21px; font-weight: 850; overflow-wrap: anywhere; }
 .grp .who { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .grp.multi { border-color: var(--accent); background: rgba(110,168,254,.1); }
@@ -178,7 +190,7 @@ nav.tabs .brand { display: none; }
   .game { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto; grid-template-areas: "top trail" "stage trail" "who trail" "say trail" "err trail"; max-width: none; column-gap: 10px; }
   .topbar { grid-area: top; } .stage { grid-area: stage; min-height: 0; } .who-row { grid-area: who; } .say, .cover { grid-area: say; } .say-err { grid-area: err; } .trail-wrap { grid-area: trail; }
 }
-@media (prefers-reduced-motion: reduce) { .stage .count, .grp { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .stage .count, .grp, .groups.flip .grp, .pop-in { animation: none; } }
 
 /* ------------------------------------------------ Don't Say the Same Word: category, clash, clock */
 .stepper .tmr { min-width: 34px; white-space: nowrap; }
@@ -191,7 +203,7 @@ nav.tabs .brand { display: none; }
 .groups.small .grp .who { font-size: 11.5px; }
 .grp.ok { border-color: var(--good); background: rgba(110,231,168,.13); }
 .grp.ok .w { color: var(--good); }
-.grp.clash { border-color: var(--bad); background: rgba(240,140,140,.16); animation: pop .45s ease-out both, flash .5s ease-in-out .45s 3; }
+.grp.clash { border-color: var(--bad); background: rgba(240,140,140,.16); animation: flash .5s ease-in-out 3; }
 .grp.clash .w { color: var(--bad); }
 .grp.late .w { font-style: italic; font-size: 16px; }
 @keyframes flash { 50% { background: rgba(240,140,140,.45); } }
@@ -207,7 +219,7 @@ nav.tabs .brand { display: none; }
 .trail .tr { grid-template-columns: 30px minmax(0, auto) minmax(0, 1fr); }
 .trail .tr .cat { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
 .trail .tr .ws span { color: var(--good); }
-.trail .tr.lost .ws span { color: var(--text); }
+.trail .tr.lost .ws span:not(.x) { color: var(--text); }
 .trail .tr .ws .x { color: var(--bad); font-weight: 800; }
 .say-box { display: flex; flex-direction: column; gap: 10px; }
 @media (min-width: 900px), (max-height: 480px) and (orientation: landscape) { .say-box { grid-area: say; } }
