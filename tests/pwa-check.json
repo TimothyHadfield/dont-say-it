@@ -1,0 +1,10 @@
+{
+  "repo": "dont-say-it",
+  "ready": "!!(window.DontSay && document.querySelector('#v-play [data-act=local], #v-play .game'))",
+  "play": [
+    "(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)), q = (s) => document.querySelector(s); if (!window.DontSay.L) { q('#v-play [data-act=local]').click(); await w(200); } window.__t = window.DontSay.L.s.trail.length; for (let k = 0; k < window.DontSay.L.s.people.length; k++) { q('[data-act=uncover]').click(); await w(50); q('#word').value = 'w' + Date.now() + k; q('[data-act=lock]').click(); await w(50); } })()"
+  ],
+  "played": "(() => { const L = window.DontSay.L; return !!(L && L.s.trail.length > window.__t && !window.DontSay.counting); })()",
+  "safe": "(() => { document.querySelector('#tabs [data-tab=settings]').click(); const b = document.querySelector('#v-settings [data-act=quit]'); if (b) b.click(); })()",
+  "debug": "JSON.stringify((() => { const L = window.DontSay.L; return L ? { round: L.s.round, trail: L.s.trail.length, before: window.__t, counting: window.DontSay.counting } : null; })())"
+}

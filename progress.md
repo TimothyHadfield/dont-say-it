@@ -1,4 +1,52 @@
 # Don't Say the Same Word: progress
 
 ## START HERE
-Being built 2026-12-16 by one builder from `Code Projects/manager-data/briefs/dont-say-it-brief-2026-12-16.md`.
+Built 2026-12-16 by one builder from `Code Projects/manager-data/briefs/dont-say-it-brief-2026-12-16.md` (+ the 12-15 wave brief). **Live, build 4** (Settings shows "Build 4"; build 1's stamp was 3, copied from Same Word's page).
+
+- Live: https://timothyhadfield.github.io/dont-say-it/ (repo TimothyHadfield/dont-say-it, Pages from main / root)
+- Tim's words: `direction.md`. File map and rules for working here: `CLAUDE.md`.
+- The game: each round one category for everyone (Seasons, Card suits, Fast food chains...). Everyone types a word in secret; all show at once (3-2-1). Any two the same answer = everyone loses. Score = rounds survived; best per group.
+
+## What is built
+- **Categories** (`js/categories.mjs`): 143 small closed lists, 2 to 12 answers each, with aliases ("4" = "four", McDonald's = Mickey D's, fall = autumn). Bands: wide (9+), middle (6-8), tight (4-5), very tight (2-3, incl. "this or that" pairs). Deal order per game: 3 wide, 3 middle, 4 tight, then all very tight, then the rest; shuffled inside each band; never a repeat. All 143 used = "Every category done!".
+- **Rules** (`js/words.mjs`, `js/game.mjs`): matching ignores case, spaces, punctuation, accents, "&" vs "and", simple plurals (same rule as Same Word), plus the category's aliases. A word not on the list is allowed. 2-4 players; any two the same = game over. The reveal shows both spellings of a clash ("4 / Four").
+- **Timer** (optional, off by default): steps Off / 5 / 10 / 15 / 20 / 30 s; "+" from Off goes to 10 s. Each player's clock starts when their word box shows (one phone: after tapping their cover; online: when the new category shows). Time runs out with a word typed = it's locked in; nothing typed = "Time's up!", game over.
+- **One phone**: passed around, "Pass to Ana" cover (same as Same Word).
+- **Online**: shared `_online` kit (stamp 9e5f984d, with Find players + 2-digit codes), Firestore `th-board-games`, gameId `dont-say-it`, 2-4 players, host sets the timer in the lobby, `turnTimeoutSec: 0`. A seat the kit hands to a computer (person left) sits out.
+- Game log (`_profile`, co-op `par: false`, score = rounds, high is good; a game of 10+ rounds counts as a "win"), 3 achievements. PWA kit, sound kit. House look from Same Word / Yacht.
+
+## Checks run (2026-12-16)
+- `npm test`: 15 pass (matching, aliases, clash with 2/3/4 players, every category list checked for answers that fold together, deck order + no repeat, timer, best score, 300 random games for secrecy/JSON/no stuck state).
+- `node tools/mutation-check.mjs`: see the latest chat.md entry for the count.
+- `node tests/local-ui.mjs <url>`: WebKit 393x659 + Chromium 1280x800, local server.
+- `node tests/two-browsers.mjs <url>`: two phones on real Firestore (2-digit code, Find players button, lobby timer, survive, time-out, play again, same word).
+- Screenshots looked at: home, typing with clock, survived reveal, clash, time's up, lobby, online home (393 and 1280).
+
+## NOT verified
+- A real iPhone (only Safari's engine headless); the iOS keyboard over the word box with the clock.
+- Online with 3-4 phones; a player leaving mid-game; host hand-over.
+- The Find players sheet listing a waiting room (only the button was checked).
+- Challenge games (`_profile`): not wired (co-op, like Same Word).
+- Category lists were checked by hand by one builder; regional answers (UK words, other chains) may be missing.
+
+## Decisions waiting for Tim (defaults are in place)
+1. Name "Don't Say the Same Word" (repo `dont-say-it`, home-screen name "Don't Say It").
+2. Players 2-4 online and on one phone.
+3. Timer steps Off/5/10/15/20/30 s; typed-but-not-locked word is locked in when time runs out.
+4. The game log counts 10+ rounds as a "win" (co-op game with no real win).
+5. Achievements: "Different minds" (5 rounds), "Worlds apart" (10), "Beat the clock" (5 with the timer).
+6. Icon: Same Word's two speech bubbles with a red "no" sign.
+
+## Standing instructions
+- No computer player. No commercial version's name, wording or look.
+- Kit files are unchanged copies (list in CLAUDE.md).
+- Bump `data-version` and every `?v=` in index.html on each deploy.
+
+## Traps
+- The parent folder is not a repo: run git only inside `Dont_Say_It` (or its worktree).
+- Port 8131 was taken by another agent's server; use a free port for local tests.
+- `tests/two-browsers.mjs` uses the real shared Firestore (a throwaway room, left at the end). Don't loop it.
+- Mutation check takes ~6 min (the 300-random-games test is slow).
+
+## Rejected
+- (none yet)
