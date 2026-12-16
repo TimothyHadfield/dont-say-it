@@ -5,3 +5,8 @@
 - Built 143 categories with aliases, clash rules for 2-4 players, ramped deal order, optional shot clock, one phone + online (build 1 live c806c71), then the reveal shows both spellings of a clash, two category fixes, handoff notes (build 4).
 - Verified: unit 15/15, mutation 24/24 (each test seen failing on broken code), local UI both widths all ok, PWA 18/18, two phones on real Firestore all ok.
 - Left for Tim: name, 2-4 players, timer steps, "10+ rounds = win" in the game log, achievement names, icon (progress.md).
+
+## 2026-12-16 — polish pass (builder, brief `manager-data/briefs/minigames-polish-brief-2026-12-16.md`)
+- Played it headlessly, wrote `docs/review-2026-12-16.md`. Main find: the top bar showed "Score 1" during the 3-2-1, so you knew you survived before the words showed.
+- Built (build 5, live 39ef225): no spoilers, card-by-card reveal (neutral until the verdict, shake on a clash), answer count per category green to red, "New best!", Share, home tagline, red clash words in the trail. Logic in `js/table.mjs`.
+- Verified: unit 20/20, mutation 32/32 (the tool now reads files CRLF-safe; on a Windows checkout the "empty seats clash" mutation was silently MISSING), local UI both widths local and on live (failed on the old build first), two phones on live 18 ok, PWA 18/18.
