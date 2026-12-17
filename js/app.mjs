@@ -270,8 +270,8 @@ function renderHome() {
   $("#v-play").innerHTML = `<div class="setup">
     ${hero}
     <p class="tag">Same category. Say different words.</p>
-    <button class="btn big warm" data-act="online">Online<span class="sub">each on your own phone</span></button>
-    <div class="lbl-row"><span class="label">One phone</span><button class="q" data-act="rules" aria-label="How to play">?</button></div>
+    <button class="btn big warm" data-act="online">Online: your own phones<span class="sub">apart or in the same room</span></button>
+    <div class="lbl-row"><span class="label">Together: one phone</span><button class="q" data-act="rules" aria-label="How to play">?</button></div>
     <div class="set-grid">
       <div class="stepper"><span>Players</span><div class="row"><button class="btn small" data-step="players" data-d="-1" aria-label="Fewer players" ${n <= MIN_PLAYERS ? "disabled" : ""}>−</button><b class="num">${n}</b><button class="btn small" data-step="players" data-d="1" aria-label="More players" ${n >= MAX_PLAYERS ? "disabled" : ""}>+</button></div></div>
       <div class="stepper"><span>Timer</span><div class="row"><button class="btn small" data-step="timer" data-d="-1" aria-label="Less time" ${!t ? "disabled" : ""}>−</button><b class="num tmr">${timerTxt(t)}</b><button class="btn small" data-step="timer" data-d="1" aria-label="More time" ${t >= TIMER_STEPS.at(-1) ? "disabled" : ""}>+</button></div></div>
@@ -434,7 +434,7 @@ function openRules() {
     <p>Each round shows one category, like <b>Seasons</b> or <b>Card suits</b>. Everyone types one word from it in secret. When all are in, the words show at the same time.</p>
     <p>All different? You survive and get the next category. <b>Any two the same and you all lose.</b> Last as many rounds as you can.</p>
     <h4>Rules</h4><ul><li>The lists start wide and get tighter as you go.</li><li>Capitals, spaces, punctuation, accents and plurals don't matter, and some answers count as the same: 4 and four, fall and autumn.</li><li>A word that isn't in the category still counts, it just has to be different.</li><li>Timer on: no word in time ends the game. Whatever you've typed when it runs out is locked in.</li></ul>
-    <h4>Two ways to play</h4><p><b>Online:</b> one player makes a room, friends join with its code on their own phones. <b>One phone:</b> pass it round; each player types while the others look away.</p>`);
+    <h4>Two ways to play</h4><p><b>Online: your own phones.</b> One player makes a room, friends join with Find players or its code. Words are typed and shown on every phone, so it works apart too. <b>Together: one phone.</b> Pass it round; each player types while the others look away.</p>`);
 }
 
 // ------------------------------------------------------------------ tabs + events
