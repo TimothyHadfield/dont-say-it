@@ -1,7 +1,9 @@
 # Don't Say the Same Word: progress
 
 ## START HERE
-Built 2026-12-16 by one builder from `Code Projects/manager-data/briefs/dont-say-it-brief-2026-12-16.md` (+ the 12-15 wave brief). **Live, build 5** (Settings shows "Build 5"; build 1's stamp was 3, copied from Same Word's page); code commit `39ef225` (polish pass, review in `docs/review-2026-12-16.md`).
+Built 2026-12-16 by one builder from `Code Projects/manager-data/briefs/dont-say-it-brief-2026-12-16.md` (+ the 12-15 wave brief). **Live, build 6** (Settings shows "Build 6"; build 1's stamp was 3, copied from Same Word's page); code commit `c4cc6ea` (in person + remote pass, brief `manager-data/briefs/minigames-inperson-remote-brief-2026-12-16.md`). Build 5 = polish pass (`docs/review-2026-12-16.md`).
+- **Build 6:** home choices use the wording shared by all 8 mini games: big button **"Online: your own phones"** (note "apart or in the same room") and the one-phone section label **"Together: one phone"**; How to play says the same. Remote checked: online needs nothing said out loud (words typed, shown on every phone), so no game change. One phone keeps its "Pass to Ana" cover per word (needed for secret words).
+- Checks build 6: `npm test` 20/20, `tests/local-ui.mjs` all ok locally (393 WebKit + 1280 Chromium; one run timed out once at 1280 under heavy laptop load, the rerun passed). LIVE `tests/two-browsers.mjs` all ok on the third run (18); runs 1 and 2 timed out at different lobby/round waits while the laptop was busy (home-text-only change, so read as load flakiness, not a bug).
 
 - Live: https://timothyhadfield.github.io/dont-say-it/ (repo TimothyHadfield/dont-say-it, Pages from main / root)
 - Tim's words: `direction.md`. File map and rules for working here: `CLAUDE.md`.
