@@ -228,3 +228,10 @@ nav.tabs .brand { display: none; }
   .trail .tr .cat { max-width: 180px; }
 }
 @media (prefers-reduced-motion: reduce) { .grp.clash, .stage .cat { animation: none; } }
+/* the game's icon at the top left: opens the menu of all games (on a laptop the tab bar has it) */
+.hub { position: relative; flex: none; display: block; width: 26px; height: 26px; }
+.hub img, .hero .hub img { display: block; width: 26px; height: 26px; border-radius: 6px; }
+.hub::after { content: ""; position: absolute; inset: -8px -10px -8px -8px; }
+.hero .hub, .hero .hub img { width: 40px; height: 40px; border-radius: 9px; }
+@media (min-width: 900px) { .topbar .hub { display: none; } }
+@media (max-width: 380px) { .topbar { gap: 5px; } .topbar .phase { font-size: 13px; } .topbar .need { padding: 3px 6px; } }

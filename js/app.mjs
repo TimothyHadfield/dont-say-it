@@ -263,7 +263,7 @@ async function shareGame() {
 }
 
 // ------------------------------------------------------------------ home
-const hero = `<div class="hero"><img src="icon.svg" alt=""><h1>Don't Say the Same Word</h1></div>`;
+const hero = `<div class="hero"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><h1>Don't Say the Same Word</h1></div>`;
 function renderHome() {
   const n = settings.players, t = settings.timer;
   const names = `<div class="names">${Array.from({ length: n }, (_, i) => `<input class="txt" data-name="${i}" maxlength="12" placeholder="Player ${i + 1}" value="${esc(settings.names[i] || "")}" aria-label="Name of player ${i + 1}">`).join("")}</div>`;
@@ -387,7 +387,7 @@ function renderGame(keepInput) {
   // keep what someone is typing across a redraw
   const old = $("#word"), keep = old ? { v: old.value, f: document.activeElement === old } : null;
   $("#v-play").innerHTML = `<div class="game">
-    <div class="topbar"><span class="rnd">Round<b>${shownRound(p, hold)}</b></span><span class="phase">${esc(phase)}</span>${v.code ? `<span class="code-tag">${esc(v.code)}</span>` : ""}<span class="need" title="Rounds survived">Score ${shownScore(p, hold)}</span><button class="q" data-act="rules" aria-label="How to play">?</button></div>
+    <div class="topbar"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><span class="rnd">Round<b>${shownRound(p, hold)}</b></span><span class="phase">${esc(phase)}</span>${v.code ? `<span class="code-tag">${esc(v.code)}</span>` : ""}<span class="need" title="Rounds survived">Score ${shownScore(p, hold)}</span><button class="q" data-act="rules" aria-label="How to play">?</button></div>
     <div class="stage${over && p.end !== "all" ? " lost" : ""}" aria-live="polite">${stage}</div>
     <div class="who-row">${who}</div>
     ${say}
